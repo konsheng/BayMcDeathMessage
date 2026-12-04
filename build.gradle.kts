@@ -5,6 +5,11 @@ plugins {
 group = "com.baymc"
 version = "1.0.0"
 
+tasks.register("printVersion") {
+    val pluginVersion = project.version.toString()
+    doLast { println(pluginVersion) }
+}
+
 repositories {
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")

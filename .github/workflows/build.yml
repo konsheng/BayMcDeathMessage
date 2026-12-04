@@ -1,0 +1,122 @@
+name: 构建与发布
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: 构建插件
+    if: github.ref == 'refs/heads/main' && !github.event.deleted
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v6
+
+      - name: 配置 Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+
+      - name: 构建并运行测试
+        run: |
+          chmod +x ./gradlew
+          ./gradlew build
+
+      - name: 读取插件版本
+        id: version
+        shell: bash
+        run: |
+          version=$(./gradlew --quiet --console=plain printVersion)
+          git check-ref-format "refs/tags/v$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/libs/BayMcDeathMessage-${{ steps.version.outputs.version }}.jar
+          archive: false
+          if-no-files-found: error
+
+  release:
+    name: 发布 v${{ needs.build.outputs.version }}
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency:
+      group: release-v${{ needs.build.outputs.version }}
+      queue: max
+    permissions:
+      contents: write
+    steps:
+      - name: 检出构建提交和版本标签
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: 下载待发布的插件包
+        uses: actions/download-artifact@v8
+        with:
+          name: BayMcDeathMessage-${{ needs.build.outputs.version }}.jar
+          path: dist
+          skip-decompress: true
+
+      - name: 创建或更新发布版本
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        shell: bash
+        run: |
+          tag="v$VERSION"
+          tag_ref="refs/tags/$tag"
+          git fetch --quiet --no-tags origin refs/heads/main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "本次提交已不在 main 的历史中，跳过发布"
+            exit 0
+          fi
+
+          old_tag=$(git rev-parse --verify --quiet "$tag_ref" || true)
+          tag_commit=""
+          if [[ -n "$old_tag" ]]; then
+            tag_commit=$(git rev-parse "$tag_ref^{commit}")
+            # 同版本的构建可能乱序完成，已发布更新的 main 提交时保留它
+            if [[ "$tag_commit" != "$GITHUB_SHA" ]] &&
+               git merge-base --is-ancestor "$GITHUB_SHA" "$tag_commit" &&
+               git merge-base --is-ancestor "$tag_commit" FETCH_HEAD; then
+              echo "$tag 已指向 main 上更新的提交，跳过本次发布"
+              exit 0
+            fi
+          fi
+
+          jar="dist/BayMcDeathMessage-$VERSION.jar"
+          if [[ ! -f "$jar" ]]; then
+            echo "::error::找不到版本 $VERSION 对应的插件包 $jar"
+            exit 1
+          fi
+          notes="$RUNNER_TEMP/release-notes.md"
+          git log -1 --format='## 提交信息%n%n%s' HEAD > "$notes"
+          git log -1 --format='%b' HEAD |
+            sed -E '/^([[:space:]]|$|[-*+] |[0-9]+[.)] )/!s/^/- /' >> "$notes"
+          has_release=$(gh api graphql -F owner='{owner}' -F repo='{repo}' -f tag="$tag" \
+            -f query='query($owner: String!, $repo: String!, $tag: String!) {
+              repository(owner: $owner, name: $repo) { release(tagName: $tag) { id } }
+            }' --jq '.data.repository.release != null')
+          if [[ "$tag_commit" != "$GITHUB_SHA" ]]; then
+            git push "--force-with-lease=$tag_ref:$old_tag" origin "$GITHUB_SHA:$tag_ref"
+          fi
+
+          if [[ "$has_release" == true ]]; then
+            gh release upload "$tag" "$jar" --clobber
+            gh release edit "$tag" --notes-file "$notes" --draft=false
+          else
+            gh release create "$tag" "$jar" --verify-tag --notes-file "$notes"
+          fi
