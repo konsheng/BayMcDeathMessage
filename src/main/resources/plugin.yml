@@ -1,0 +1,28 @@
+name: BayMcDeathMessage
+version: '${version}'
+main: com.baymc.deathmessage.BayMcDeathMessagePlugin
+api-version: '26.1.2'
+folia-supported: true
+description: BayMcDeathMessage 是一款管理玩家死亡公告的插件
+author: Konsheng
+website: https://github.com/konsheng/BayMcDeathMessage
+commands:
+  baymcdeathmessage:
+    description: 切换死亡消息接收或管理插件
+    usage: /baymcdeathmessage [on|off|status|reload]
+permissions:
+  baymcdeathmessage.toggle:
+    description: 使用主命令切换自己的死亡消息接收状态
+    default: true
+  baymcdeathmessage.on:
+    description: 开启自己的死亡消息接收
+    default: true
+  baymcdeathmessage.off:
+    description: 关闭自己的死亡消息接收
+    default: true
+  baymcdeathmessage.status:
+    description: 查看自己的死亡消息接收状态
+    default: true
+  baymcdeathmessage.reload:
+    description: 重载死亡消息配置
+    default: op

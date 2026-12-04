@@ -1,0 +1,11 @@
+prefix: "<gradient:#495aff:#0acffe><bold>BayMcDeathMessage</bold></gradient> <gray>»</gray> "
+
+enabled: "<prefix><green>已开启死亡消息接收</green>"
+disabled: "<prefix><gray>已关闭死亡消息接收</gray>"
+status-on: "<prefix><gray>死亡消息接收: <green>开启</green></gray>"
+status-off: "<prefix><gray>死亡消息接收: <red>关闭</red></gray>"
+reloaded: "<prefix><green>配置已重载</green>"
+reload-failed: "<prefix><red>重载失败, 请查看控制台提示. 当前配置仍然生效</red>"
+no-permission: "<prefix><red>你没有权限执行此命令</red>"
+player-only: "<prefix><red>此命令只能由玩家执行</red>"
+usage: "<prefix><gray>/baymcdeathmessage [on|off|status|reload]</gray>"

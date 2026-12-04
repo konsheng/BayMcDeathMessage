@@ -1,0 +1,14 @@
+# 只对尚未主动选择接收状态的玩家生效
+default-receive: true
+
+# 修改此节的规则并重载后, 将按新规则重新统计
+anti-spam:
+  enabled: true
+  # 滚动窗口和过滤时长的单位为秒
+  window-seconds: 60
+  # 同一击杀者在窗口内击杀的不同同 IP 账号数. 首次达到阈值的公告正常发送
+  distinct-victims: 10
+  # 过滤期间再次达到阈值, 从该次触发重新计时
+  filter-seconds: 120
+  # 纯代理服建议开启. 开启后只统计能确认已转发客户端地址的连接
+  require-forwarded-address: false
