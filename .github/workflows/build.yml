@@ -102,6 +102,7 @@ jobs:
             echo "::error::找不到版本 $VERSION 对应的插件包 $jar"
             exit 1
           fi
+          title="${tag}: $(git log -1 --format=%s HEAD)"
           notes="$RUNNER_TEMP/release-notes.md"
           git log -1 --format='## 提交信息%n%n%s' HEAD > "$notes"
           git log -1 --format='%b' HEAD |
@@ -116,7 +117,7 @@ jobs:
 
           if [[ "$has_release" == true ]]; then
             gh release upload "$tag" "$jar" --clobber
-            gh release edit "$tag" --notes-file "$notes" --draft=false
+            gh release edit "$tag" --title "$title" --notes-file "$notes" --draft=false
           else
-            gh release create "$tag" "$jar" --verify-tag --notes-file "$notes"
+            gh release create "$tag" "$jar" --verify-tag --title "$title" --notes-file "$notes"
           fi
