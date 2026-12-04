@@ -38,6 +38,10 @@ tasks.processResources {
     filesMatching("plugin.yml") { expand("version" to pluginVersion) }
 }
 
+tasks.jar {
+    from("LICENSE") { into("META-INF") }
+}
+
 tasks.test {
     useJUnitPlatform()
 }
