@@ -1,5 +1,6 @@
 package com.baymc.deathmessage;
 
+import org.bstats.bukkit.Metrics;
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -16,9 +17,11 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 public final class BayMcDeathMessagePlugin extends JavaPlugin {
+    private static final int BSTATS_PLUGIN_ID = 35891;
     private static final String PERMISSION_PREFIX = "baymcdeathmessage.";
     private static final List<String> SUBCOMMANDS = List.of("on", "off", "status", "reload");
     private NamespacedKey receiveKey;
+    private Metrics metrics;
     private volatile RuntimeConfig current;
 
     private record RuntimeConfig(PluginSettings settings, IpKillFilter filter) {}
@@ -40,6 +43,15 @@ public final class BayMcDeathMessagePlugin extends JavaPlugin {
                 filter.prune();
             }
         }, 30, 30, TimeUnit.SECONDS);
+        metrics = new Metrics(this, BSTATS_PLUGIN_ID);
+    }
+
+    @Override
+    public void onDisable() {
+        if (metrics != null) {
+            metrics.shutdown();
+            metrics = null;
+        }
     }
 
     private synchronized void loadSettings() throws IOException, InvalidConfigurationException {

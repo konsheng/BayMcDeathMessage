@@ -1,5 +1,6 @@
 plugins {
     id("java")
+    id("com.gradleup.shadow") version "9.6.1"
 }
 
 group = "com.baymc"
@@ -23,6 +24,7 @@ val serverApi = if (providers.gradleProperty("useFoliaApi").isPresent) {
 
 dependencies {
     compileOnly(serverApi)
+    implementation("org.bstats:bstats-bukkit:3.2.1")
     testImplementation(serverApi)
     testImplementation(platform("org.junit:junit-bom:6.0.0"))
     testImplementation("org.junit.jupiter:junit-jupiter")
@@ -44,6 +46,13 @@ tasks.processResources {
 }
 
 tasks.jar {
+    enabled = false
+    dependsOn(tasks.shadowJar)
+}
+
+tasks.shadowJar {
+    archiveClassifier.set("")
+    relocate("org.bstats", "com.baymc.deathmessage.lib.bstats")
     from("LICENSE") { into("META-INF") }
 }
 
